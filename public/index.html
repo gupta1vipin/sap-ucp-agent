@@ -1,0 +1,774 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agentic Commerce - SAP CX UCP AI Agent Demo</title>
+  <style>
+    :root{
+      --agent-bg:#0070C0; /* SAP-ish blue */
+      --agent-accent:#00aaff;
+      --agent-text:#04273a;
+      --agent-muted:#6eaee6;
+      --agent-panel:#eaf6ff; /* light blue panel */
+      --agent-panel-contrast:#d3eefc;
+      --page-bg:#f4f8fc;
+      --surface:#ffffff;
+      --surface-2:rgba(255,255,255,0.75);
+      --border:rgba(6,58,95,0.10);
+      --shadow:0 18px 50px rgba(2,30,60,0.10);
+      --shadow-soft:0 10px 30px rgba(2,30,60,0.08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+      margin:0;
+      padding:28px 18px 90px;
+      background:radial-gradient(1200px 500px at 18% 0%, rgba(0,170,255,0.10), transparent 60%),
+                 radial-gradient(900px 420px at 85% 18%, rgba(0,112,192,0.10), transparent 55%),
+                 var(--page-bg);
+      color:var(--agent-text);
+      line-height:1.45;
+      position:relative;
+      overflow-x:hidden;
+    }
+
+    /* Subtle demo background illustration (embedded SVG; avoids external 404s) */
+    body::before{
+      content:"";
+      position:fixed;
+      inset:-40px;
+      background-image:
+        linear-gradient(180deg, rgba(244,248,252,0.92), rgba(244,248,252,0.99)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cdefs%3E%3CradialGradient id='g1' cx='30%25' cy='0%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%2300aaff' stop-opacity='0.16'/%3E%3Cstop offset='100%25' stop-color='%2300aaff' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g2' cx='85%25' cy='20%25' r='55%25'%3E%3Cstop offset='0%25' stop-color='%230070c0' stop-opacity='0.14'/%3E%3Cstop offset='100%25' stop-color='%230070c0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1600' height='900' fill='white'/%3E%3Crect width='1600' height='900' fill='url(%23g1)'/%3E%3Crect width='1600' height='900' fill='url(%23g2)'/%3E%3C!-- Journey path --%3E%3Cpath d='M120 740 C 380 540, 520 610, 760 440 S 1260 300, 1490 130' fill='none' stroke='%230070c0' stroke-opacity='0.20' stroke-width='6' stroke-linecap='round' stroke-dasharray='10 14'/%3E%3C!-- Nodes --%3E%3Cg fill='%2300aaff' fill-opacity='0.22' stroke='%230070c0' stroke-opacity='0.25'%3E%3Ccircle cx='120' cy='740' r='16'/%3E%3Ccircle cx='520' cy='610' r='16'/%3E%3Ccircle cx='760' cy='440' r='16'/%3E%3Ccircle cx='1100' cy='330' r='16'/%3E%3Ccircle cx='1490' cy='130' r='16'/%3E%3C/g%3E%3C!-- Simple icons: chat bubbles + cart (abstract, not brand) --%3E%3Cg stroke='%2304273a' stroke-opacity='0.22' fill='none' stroke-width='3'%3E%3Cpath d='M210 700 h150 a18 18 0 0 1 18 18 v54 a18 18 0 0 1-18 18 h-58 l-22 18 v-18 h-70 a18 18 0 0 1-18-18 v-54 a18 18 0 0 1 18-18 z'/%3E%3Cpath d='M610 560 h170 a18 18 0 0 1 18 18 v58 a18 18 0 0 1-18 18 h-78 l-24 18 v-18 h-68 a18 18 0 0 1-18-18 v-58 a18 18 0 0 1 18-18 z'/%3E%3Cpath d='M880 395 h170 a18 18 0 0 1 18 18 v58 a18 18 0 0 1-18 18 h-86 l-24 18 v-18 h-60 a18 18 0 0 1-18-18 v-58 a18 18 0 0 1 18-18 z'/%3E%3Cpath d='M1190 285 h140 l20 120 h-180 l20-120 z'/%3E%3Cpath d='M1210 285 c0-22 18-40 40-40 h30 c22 0 40 18 40 40'/%3E%3Ccircle cx='1235' cy='420' r='10'/%3E%3Ccircle cx='1315' cy='420' r='10'/%3E%3C/g%3E%3C!-- Subtle grid dots --%3E%3Cg fill='%2304273a' fill-opacity='0.06'%3E%3Ccircle cx='260' cy='220' r='3'/%3E%3Ccircle cx='320' cy='260' r='3'/%3E%3Ccircle cx='380' cy='200' r='3'/%3E%3Ccircle cx='1240' cy='620' r='3'/%3E%3Ccircle cx='1320' cy='660' r='3'/%3E%3Ccircle cx='1400' cy='600' r='3'/%3E%3C/g%3E%3C/svg%3E");
+      background-size:cover;
+      background-position:center;
+      opacity:1;
+      z-index:-1;
+      pointer-events:none;
+    }
+    a{color:inherit}
+    .container{max-width:1100px;margin:0 auto}
+
+    .topbar{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      padding:18px 18px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background:linear-gradient(180deg,var(--surface),var(--surface-2));
+      box-shadow:var(--shadow-soft);
+      backdrop-filter:blur(8px);
+    }
+
+    .topbar-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .logos{display:flex;align-items:center;gap:10px}
+    .logo-badge{
+      height:24px;
+      padding:0 10px;
+      display:inline-flex;
+      align-items:center;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,0.70);
+      box-shadow:0 10px 22px rgba(2,30,60,0.06);
+    }
+    .logo-badge svg{display:block;height:14px;width:auto;opacity:0.92}
+
+    .partner-logos{
+      position:fixed;
+      left:18px;
+      bottom:18px;
+      z-index:20;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      pointer-events:none;
+    }
+    .partner-logos .logo-badge{pointer-events:none}
+    .partner-logos .logo-badge{height:34px;padding:0 14px}
+    .partner-logos .logo-badge svg{height:18px}
+
+    .hero{
+      margin:18px 0 0;
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow:var(--shadow-soft);
+      border:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,0.72), rgba(255,255,255,0.40));
+      backdrop-filter:blur(8px);
+    }
+    .hero-inner{padding:18px}
+    .hero-title{margin:0;font-size:14px;font-weight:800;letter-spacing:-0.1px}
+    .hero-sub{margin:6px 0 0;color:rgba(4,39,58,0.72);font-size:12px}
+    .hero-art{margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid rgba(6,58,95,0.10)}
+
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .brand h1{margin:0;font-size:18px;letter-spacing:-0.2px}
+    .brand p{margin:0;color:rgba(4,39,58,0.75);font-size:13px;max-width:70ch}
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(0,112,192,0.22);
+      background:rgba(0,112,192,0.08);
+      color:rgba(4,39,58,0.85);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .dot{width:8px;height:8px;border-radius:999px;background:var(--agent-accent);box-shadow:0 0 0 3px rgba(0,170,255,0.20)}
+
+    /* Floating chat button */
+    .chat-widget {
+      position:fixed;right:20px;bottom:20px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;
+    }
+
+    .chat-button {
+      background:linear-gradient(180deg,var(--agent-bg),#003bb8);
+      color:#fff;
+      border:1px solid rgba(255,255,255,0.18);
+      border-radius:50%;
+      width:64px;height:64px;
+      box-shadow:0 14px 38px rgba(11,92,255,0.28);
+      cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:800;
+      font-size:12px;
+      letter-spacing:0.2px;
+    }
+
+    .chat-panel {
+      width:380px;
+      max-width:calc(100vw - 40px);
+      height:540px;
+      background:linear-gradient(180deg,var(--agent-panel),var(--agent-panel-contrast));
+      color:var(--agent-text);
+      border-radius:16px;
+      padding:12px;
+      margin-bottom:12px;
+      box-shadow:var(--shadow);
+      border:1px solid var(--border);
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      transform-origin:bottom right;
+      position:relative;
+    }
+
+    .resize-handle{
+      position:absolute;
+      left:10px;
+      bottom:10px;
+      width:18px;
+      height:18px;
+      border-radius:8px;
+      border:1px solid rgba(6,58,95,0.14);
+      background:
+        linear-gradient(135deg, transparent 45%, rgba(4,39,58,0.28) 45%, rgba(4,39,58,0.28) 55%, transparent 55%),
+        linear-gradient(135deg, transparent 65%, rgba(4,39,58,0.20) 65%, rgba(4,39,58,0.20) 75%, transparent 75%),
+        rgba(255,255,255,0.55);
+      cursor:nwse-resize;
+      user-select:none;
+      touch-action:none;
+      backdrop-filter:blur(6px);
+    }
+
+    .fullscreen .resize-handle{display:none}
+
+    .chat-header{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 10px}
+    .chat-title{display:flex;flex-direction:column;gap:2px}
+    .chat-title strong{font-size:13px;font-weight:800;letter-spacing:-0.1px}
+    .chat-title span{font-size:12px;color:rgba(4,39,58,0.72)}
+    .chat-controls{display:flex;align-items:center;gap:6px}
+    .chat-controls button{
+      background:rgba(255,255,255,0.55);
+      border:1px solid var(--border);
+      color:rgba(4,39,58,0.75);
+      cursor:pointer;
+      width:32px;height:32px;
+      border-radius:10px;
+      display:inline-flex;align-items:center;justify-content:center;
+    }
+    .chat-controls button:hover{background:rgba(255,255,255,0.75)}
+
+    .chat-body{
+      flex:1;
+      overflow:auto;
+      padding:10px 6px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      scrollbar-width:thin;
+    }
+    .message{max-width:78%;padding:10px 12px;border-radius:14px;font-size:13px}
+    .message.user{align-self:flex-end;background:#d9f0ff;color:#02233d;border:1px solid rgba(6,58,95,0.08);border-bottom-right-radius:6px}
+    .message.agent{align-self:flex-start;background:linear-gradient(90deg,var(--agent-bg),#005fb8);color:#fff;border-bottom-left-radius:6px}
+
+    .message.agent.light{background:rgba(255,255,255,0.70);color:var(--agent-text);border:1px solid rgba(6,58,95,0.10)}
+
+    .thinking{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+    }
+    .dots{display:inline-flex;gap:6px;align-items:center}
+    .dots span{width:7px;height:7px;border-radius:999px;background:rgba(255,255,255,0.75);opacity:0.6;animation:bounce 1.1s infinite}
+    .dots span:nth-child(2){animation-delay:0.12s}
+    .dots span:nth-child(3){animation-delay:0.24s}
+    @keyframes bounce{0%,100%{transform:translateY(0);opacity:0.55}50%{transform:translateY(-4px);opacity:0.95}}
+
+    .tiles{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top:10px;
+    }
+    .tile{
+      background:rgba(255,255,255,0.75);
+      border:1px solid rgba(6,58,95,0.12);
+      border-radius:14px;
+      padding:10px;
+      color:var(--agent-text);
+      display:flex;
+      gap:10px;
+      align-items:stretch;
+    }
+    .tile-media{
+      width:84px;
+      height:84px;
+      border-radius:12px;
+      border:1px solid rgba(6,58,95,0.10);
+      background:rgba(255,255,255,0.70);
+      overflow:hidden;
+      flex:0 0 auto;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .tile-media img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+    }
+    .tile-content{flex:1;min-width:0}
+    .tile h4{margin:0 0 6px;font-size:13px;line-height:1.2}
+    .meta{display:flex;flex-direction:column;gap:4px;color:rgba(4,39,58,0.70);font-size:12px;margin-bottom:10px}
+    .meta b{color:rgba(4,39,58,0.82)}
+    .tile-actions{display:flex;gap:8px;align-items:center}
+    .tile-actions button{
+      flex:1;
+      background:linear-gradient(180deg,var(--agent-accent),rgba(0,170,255,0.75));
+      border:1px solid rgba(255,255,255,0.25);
+      color:#022;
+      padding:9px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:800;
+      font-size:12px;
+    }
+    .tile-actions button:disabled{opacity:0.65;cursor:not-allowed}
+    .sku-pill{font-size:11px;color:rgba(4,39,58,0.68);background:rgba(4,39,58,0.06);border:1px solid rgba(6,58,95,0.10);padding:4px 8px;border-radius:999px;white-space:nowrap}
+
+    @media (max-width:420px){
+      .tiles{grid-template-columns:1fr}
+    }
+
+    .chat-input{display:flex;gap:8px;padding:10px 6px 6px;border-top:1px solid rgba(6,58,95,0.10)}
+    .chat-input .icon-btn{
+      width:44px;
+      min-width:44px;
+      height:44px;
+      border-radius:12px;
+      border:1px solid rgba(6,58,95,0.14);
+      background:rgba(255,255,255,0.65);
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      color:rgba(4,39,58,0.80);
+      padding:0;
+      user-select:none;
+      touch-action:manipulation;
+    }
+    .chat-input .icon-btn:hover{background:rgba(255,255,255,0.80)}
+    .chat-input .icon-btn:active{transform:translateY(1px)}
+    .chat-input .icon-btn:disabled{opacity:0.55;cursor:not-allowed}
+    .chat-input .icon-btn[aria-pressed="true"]{
+      border-color:rgba(0,170,255,0.55);
+      box-shadow:0 0 0 4px rgba(0,170,255,0.14);
+    }
+    .chat-input .icon-btn svg{width:18px;height:18px}
+    .chat-input input{
+      flex:1;
+      padding:11px 12px;
+      border-radius:12px;
+      border:1px solid rgba(6,58,95,0.14);
+      background:rgba(255,255,255,0.65);
+      color:var(--agent-text);
+      outline:none;
+    }
+    .chat-input input:focus{border-color:rgba(0,170,255,0.55);box-shadow:0 0 0 4px rgba(0,170,255,0.14)}
+    .chat-input button{
+      background:linear-gradient(180deg,var(--agent-accent),rgba(0,170,255,0.75));
+      border:1px solid rgba(255,255,255,0.25);
+      color:#022;
+      padding:11px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:800;
+    }
+
+    .minimized-panel{width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,var(--agent-bg),#005fb8);display:flex;align-items:center;justify-content:center;color:var(--agent-text);box-shadow:0 8px 24px rgba(0,112,192,0.12)}
+
+    /* Fullscreen mode */
+    .fullscreen{position:fixed;right:0;bottom:0;left:0;top:0;width:100%;height:100%;border-radius:0;max-width:none;max-height:none}
+
+    /* Responsive tweaks */
+    @media (max-width:420px){.chat-panel{width:100%;height:100%;right:0;left:0;bottom:0;top:0;border-radius:0}.resize-handle{display:none}}
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Agentic Commerce — SAP CX UCP AI Agent Demo</h1>
+        <p>Use the assistant (bottom-right) to search products and add items to your cart. Example: “show me cameras” or “add 12345”.</p>
+      </div>
+      <div class="topbar-right">
+        <div class="badge" title="Local demo server">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Demo running on localhost</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero" role="img" aria-label="Agentic commerce journey illustration">
+      <div class="hero-inner">
+        <p class="hero-title">Agentic Commerce Journey</p>
+        <p class="hero-sub">Intent → product discovery → comparison → add to cart → checkout support</p>
+        <div class="hero-art">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 320" width="100%" height="auto" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+                <stop offset="1" stop-color="#d3eefc" stop-opacity="0.75"/>
+              </linearGradient>
+              <linearGradient id="hline" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#00aaff" stop-opacity="0.35"/>
+                <stop offset="1" stop-color="#0070C0" stop-opacity="0.30"/>
+              </linearGradient>
+            </defs>
+
+            <rect x="0" y="0" width="1100" height="320" rx="18" fill="url(#hbg)"/>
+
+            <path d="M60 250 C 230 140, 340 210, 500 140 S 820 95, 1040 70" fill="none" stroke="url(#hline)" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 16"/>
+
+            <g fill="#00aaff" fill-opacity="0.18" stroke="#0070C0" stroke-opacity="0.22" stroke-width="2">
+              <circle cx="60" cy="250" r="18"/>
+              <circle cx="340" cy="210" r="18"/>
+              <circle cx="500" cy="140" r="18"/>
+              <circle cx="760" cy="110" r="18"/>
+              <circle cx="1040" cy="70" r="18"/>
+            </g>
+
+            <g stroke="#04273a" stroke-opacity="0.24" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <!-- chat bubble -->
+              <path d="M130 210 h170 a18 18 0 0 1 18 18 v48 a18 18 0 0 1-18 18 h-74 l-22 16 v-16 h-74 a18 18 0 0 1-18-18 v-48 a18 18 0 0 1 18-18 z"/>
+              <path d="M162 242 h108"/>
+              <path d="M162 262 h86"/>
+
+              <!-- cards / compare -->
+              <rect x="410" y="168" width="130" height="96" rx="14"/>
+              <rect x="560" y="150" width="130" height="114" rx="14"/>
+              <path d="M432 200 h86"/>
+              <path d="M582 186 h86"/>
+
+              <!-- cart -->
+              <path d="M840 120 h150 l18 92 h-180 l18-92 z"/>
+              <path d="M858 120 c0-20 16-36 36-36 h30 c20 0 36 16 36 36"/>
+              <circle cx="880" cy="232" r="10"/>
+              <circle cx="950" cy="232" r="10"/>
+            </g>
+
+            <g font-family="ui-sans-serif,system-ui,Segoe UI,Arial" font-size="12" fill="rgba(4,39,58,0.70)" font-weight="700">
+              <text x="40" y="286">Intent</text>
+              <text x="296" y="286">Search</text>
+              <text x="470" y="286">Compare</text>
+              <text x="738" y="286">Add to cart</text>
+              <text x="990" y="286">Checkout</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="partner-logos" aria-label="Partner logos">
+    <span class="logo-badge" title="SAP">
+      <svg viewBox="0 0 52 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="0" y="0" width="52" height="18" rx="6" fill="rgba(0,112,192,0.14)"/>
+        <text x="26" y="12" text-anchor="middle" font-family="ui-sans-serif,system-ui,Segoe UI,Arial" font-weight="800" font-size="10" fill="rgba(4,39,58,0.82)">SAP</text>
+      </svg>
+    </span>
+    <span class="logo-badge" title="IBM">
+      <svg viewBox="0 0 52 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="0" y="0" width="52" height="18" rx="6" fill="rgba(0,170,255,0.14)"/>
+        <text x="26" y="12" text-anchor="middle" font-family="ui-sans-serif,system-ui,Segoe UI,Arial" font-weight="800" font-size="10" fill="rgba(4,39,58,0.82)">IBM</text>
+      </svg>
+    </span>
+  </div>
+
+  <div class="chat-widget" id="chatWidget">
+    <div class="chat-panel" id="chatPanel" aria-hidden="false">
+      <div class="chat-header">
+        <div class="chat-title">
+          <strong>AI Commerce Assistant</strong>
+          <span>Search products • Add to cart</span>
+        </div>
+        <div class="chat-controls">
+          <button id="minimizeBtn" title="Minimize">_</button>
+          <button id="fullscreenBtn" title="Toggle Fullscreen">[ ]</button>
+        </div>
+      </div>
+      <div class="chat-body" id="chatBody">
+        <div class="message agent">Welcome! what can I do for you?</div>
+      </div>
+      <form id="widgetForm" class="chat-input">
+        <button id="micBtn" class="icon-btn" type="button" title="Voice input" aria-label="Voice input" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v4a3 3 0 0 0 3 3Z" stroke="currentColor" stroke-width="2"/>
+            <path d="M19 11a7 7 0 0 1-14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <input id="widgetInput" autocomplete="off" placeholder="Ask about products, or type “add <sku>”" />
+        <button type="submit">Send</button>
+      </form>
+
+      <div class="resize-handle" id="resizeHandle" title="Drag to resize" aria-hidden="true"></div>
+    </div>
+
+    <button class="chat-button" id="openBtn" aria-label="Open chat" style="display:none">AI</button>
+  </div>
+
+  <script>
+    const chatWidget = document.getElementById('chatWidget');
+    const chatPanel = document.getElementById('chatPanel');
+    const openBtn = document.getElementById('openBtn');
+    const minimizeBtn = document.getElementById('minimizeBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const chatBody = document.getElementById('chatBody');
+    const widgetForm = document.getElementById('widgetForm');
+    const widgetInput = document.getElementById('widgetInput');
+    const resizeHandle = document.getElementById('resizeHandle');
+    const micBtn = document.getElementById('micBtn');
+
+    let minimized = false;
+    let fullscreen = false;
+    let savedSize = null;
+
+    function showPanel(){ chatPanel.style.display='flex'; openBtn.style.display='none'; chatPanel.setAttribute('aria-hidden','false'); }
+    function hidePanel(){ chatPanel.style.display='none'; openBtn.style.display='flex'; chatPanel.setAttribute('aria-hidden','true'); }
+
+    // Initialize visible
+    showPanel();
+
+    minimizeBtn.addEventListener('click', ()=>{
+      minimized = !minimized;
+      if(minimized){ chatPanel.style.display='none'; openBtn.style.display='flex'; } else { showPanel(); }
+    });
+
+    openBtn.addEventListener('click', ()=>{ minimized=false; showPanel(); widgetInput.focus(); });
+
+    fullscreenBtn.addEventListener('click', ()=>{
+      fullscreen = !fullscreen;
+      if(fullscreen){
+        // Preserve manual size so we can restore it later
+        savedSize = {
+          width: chatPanel.style.width || '',
+          height: chatPanel.style.height || ''
+        };
+        chatPanel.classList.add('fullscreen');
+        chatPanel.style.width = '';
+        chatPanel.style.height = '';
+      } else {
+        chatPanel.classList.remove('fullscreen');
+        if(savedSize){
+          chatPanel.style.width = savedSize.width;
+          chatPanel.style.height = savedSize.height;
+        }
+      }
+    });
+
+    // Resizable chat panel (anchored at bottom-right).
+    (function enableResize(){
+      if(!resizeHandle) return;
+      let resizing = false;
+      let startX = 0;
+      let startY = 0;
+      let startW = 0;
+      let startH = 0;
+
+      function clamp(value, min, max){
+        return Math.max(min, Math.min(max, value));
+      }
+
+      resizeHandle.addEventListener('pointerdown', (e)=>{
+        if(fullscreen) return;
+        resizing = true;
+        resizeHandle.setPointerCapture(e.pointerId);
+        const rect = chatPanel.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        startW = rect.width;
+        startH = rect.height;
+        e.preventDefault();
+      });
+
+      resizeHandle.addEventListener('pointermove', (e)=>{
+        if(!resizing) return;
+
+        // Handle is at bottom-left; drag left/up to grow.
+        const dx = startX - e.clientX;
+        const dy = startY - e.clientY;
+
+        const maxW = Math.max(320, window.innerWidth - 40);
+        const maxH = Math.max(420, window.innerHeight - 40);
+
+        const newW = clamp(startW + dx, 320, maxW);
+        const newH = clamp(startH + dy, 420, maxH);
+
+        chatPanel.style.width = `${Math.round(newW)}px`;
+        chatPanel.style.height = `${Math.round(newH)}px`;
+      });
+
+      resizeHandle.addEventListener('pointerup', ()=>{ resizing = false; });
+      resizeHandle.addEventListener('pointercancel', ()=>{ resizing = false; });
+    })();
+
+    function appendMessage(text, cls='agent'){
+      const el = document.createElement('div');
+      el.className = 'message ' + cls;
+      el.innerText = text;
+      chatBody.appendChild(el);
+      chatBody.scrollTop = chatBody.scrollHeight;
+      return el;
+    }
+
+    function appendThinking(labelText = 'Working'){
+      const el = document.createElement('div');
+      el.className = 'message agent';
+      const wrap = document.createElement('div');
+      wrap.className = 'thinking';
+      const dots = document.createElement('div');
+      dots.className = 'dots';
+      dots.innerHTML = '<span></span><span></span><span></span>';
+      const label = document.createElement('div');
+      label.innerText = labelText;
+      wrap.appendChild(dots);
+      wrap.appendChild(label);
+      el.appendChild(wrap);
+      chatBody.appendChild(el);
+      chatBody.scrollTop = chatBody.scrollHeight;
+      return el;
+    }
+
+    function appendProductTiles(products){
+      if(!Array.isArray(products) || products.length === 0) return;
+
+      const container = document.createElement('div');
+      container.className = 'message agent light';
+      const grid = document.createElement('div');
+      grid.className = 'tiles';
+
+      products.slice(0,3).forEach((p)=>{
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+
+        const media = document.createElement('div');
+        media.className = 'tile-media';
+        if (p.image) {
+          const img = document.createElement('img');
+          img.loading = 'lazy';
+          img.alt = p.name || 'Product image';
+          img.src = p.image;
+          media.appendChild(img);
+        }
+
+        const content = document.createElement('div');
+        content.className = 'tile-content';
+
+        const title = document.createElement('h4');
+        title.innerText = p.name || 'Product';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+
+        const skuLine = document.createElement('div');
+        skuLine.innerHTML = `<b>SKU:</b> ${String(p.code || '')}`;
+
+        const priceLine = document.createElement('div');
+        priceLine.innerHTML = `<b>Price:</b> ${p.price ? String(p.price) : '—'}`;
+
+        const stockLine = document.createElement('div');
+        stockLine.innerHTML = `<b>Stock:</b> ${p.stock ? String(p.stock) : '—'}`;
+
+        meta.appendChild(skuLine);
+        meta.appendChild(priceLine);
+        meta.appendChild(stockLine);
+
+        const actions = document.createElement('div');
+        actions.className = 'tile-actions';
+
+        const skuPill = document.createElement('span');
+        skuPill.className = 'sku-pill';
+        skuPill.innerText = p.code;
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.innerText = 'Add to cart';
+
+        addBtn.addEventListener('click', async ()=>{
+          if(!p.code) return;
+          addBtn.disabled = true;
+          const original = addBtn.innerText;
+          addBtn.innerText = 'Adding…';
+          const thinking = appendThinking('Adding to cart');
+          try{
+            const res = await fetch('/cart/add',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({ sku: p.code, qty: 1 })
+            });
+            const data = await res.json().catch(()=> ({}));
+            thinking.remove();
+            if(res.ok && data.ok){
+              appendMessage(`Added ${p.code} to your cart.`, 'agent');
+            } else {
+              appendMessage(`Add to cart failed: ${data.error || res.statusText}`, 'agent');
+            }
+          }catch(err){
+            thinking.remove();
+            appendMessage('Add to cart error: ' + err.message, 'agent');
+          }finally{
+            addBtn.disabled = false;
+            addBtn.innerText = original;
+          }
+        });
+
+        actions.appendChild(addBtn);
+        actions.appendChild(skuPill);
+
+        content.appendChild(title);
+        content.appendChild(meta);
+        content.appendChild(actions);
+
+        tile.appendChild(media);
+        tile.appendChild(content);
+        grid.appendChild(tile);
+      });
+
+      container.appendChild(grid);
+      chatBody.appendChild(container);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    // Voice input (speech-to-text) using the browser Web Speech API.
+    (function enableVoiceInput(){
+      if(!micBtn) return;
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SpeechRecognition){
+        micBtn.disabled = true;
+        micBtn.title = 'Voice input not supported in this browser';
+        micBtn.setAttribute('aria-label','Voice input not supported');
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      let listening = false;
+      function setListening(next){
+        listening = next;
+        micBtn.setAttribute('aria-pressed', String(listening));
+        micBtn.title = listening ? 'Listening… click to stop' : 'Voice input';
+      }
+
+      micBtn.addEventListener('click', ()=>{
+        try{
+          if(listening){
+            recognition.stop();
+            setListening(false);
+            return;
+          }
+          recognition.lang = navigator.language || 'en-US';
+          setListening(true);
+          recognition.start();
+        }catch(e){
+          setListening(false);
+        }
+      });
+
+      recognition.addEventListener('result', (event)=>{
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if(transcript){
+          widgetInput.value = transcript.trim();
+          // Auto-send so the user doesn't need to type.
+          widgetForm.requestSubmit();
+        }
+      });
+
+      recognition.addEventListener('error', (event)=>{
+        appendMessage('Voice input error: ' + (event.error || 'unknown'), 'agent');
+      });
+
+      recognition.addEventListener('end', ()=>{
+        setListening(false);
+      });
+    })();
+
+    widgetForm.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const text = widgetInput.value.trim();
+      if(!text) return;
+
+      appendMessage(text,'user');
+      widgetInput.value='';
+
+      const thinking = appendThinking('Working');
+      try{
+        const res = await fetch('/chat',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        thinking.remove();
+        appendMessage(data.reply,'agent');
+        appendProductTiles(data.products);
+      }catch(err){
+        thinking.remove();
+        appendMessage('Error contacting server: '+err.message,'agent');
+      }
+    });
+
+    // Allow pressing Escape to minimize
+    window.addEventListener('keydown',(e)=>{ if(e.key==='Escape'){ minimized=true; hidePanel(); } });
+  </script>
+</body>
+</html>
